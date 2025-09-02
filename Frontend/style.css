@@ -1,0 +1,389 @@
+/* Custom CSS for E-libris Project */
+
+/* Font Family */
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Modal Styling */
+.modal {
+    transition: opacity 0.3s ease-in-out;
+}
+
+.modal.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Ensure modal content has relative positioning for absolute close button */
+.modal > div {
+    position: relative; /* This is crucial for absolute positioning of the close button */
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 1rem; /* 16px from top */
+    right: 1rem; /* 16px from right */
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.5rem; /* Make it visible */
+    color: #6b7280; /* gray-500 */
+    transition: color 0.2s ease-in-out;
+    z-index: 10; /* Ensure it's above other modal content */
+}
+
+.modal-close-btn:hover {
+    color: #1f2937; /* gray-900 */
+}
+
+/* Book Card Specific Styling */
+.book-card {
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+    border-radius: 1rem; /* rounded-xl */
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* shadow-lg */
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.book-card img {
+    width: 100%;
+    height: 250px; /* Fixed height for covers */
+    object-fit: cover; /* Ensures images cover the area without distortion */
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+}
+
+.book-card-content {
+    padding: 1.25rem; /* p-5 */
+    flex-grow: 1; /* Allows content to take available space */
+    display: flex;
+    flex-direction: column;
+}
+
+.book-card h3 {
+    font-size: 1.25rem; /* text-xl */
+    font-weight: 600; /* font-semibold */
+    color: #1f2937; /* text-gray-900 */
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.book-card .author {
+    font-size: 0.95rem; /* text-base */
+    color: #4b5563; /* text-gray-700 */
+    margin-bottom: 0.75rem;
+}
+
+.book-card .meta-tags {
+    display: flex;
+    flex-wrap: wrap; /* Allow tags to wrap */
+    gap: 0.5rem; /* space-x-2 */
+    margin-bottom: 0.75rem;
+}
+
+.book-card .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.5rem; /* rounded-lg */
+    font-size: 0.75rem; /* text-xs */
+    font-weight: 500; /* font-medium */
+    text-transform: uppercase;
+}
+
+.book-card .media-tag {
+    background-color: #fef3c7; /* bg-yellow-100 */
+    color: #b45309; /* text-yellow-800 */
+}
+
+.book-card .genre-tag {
+    background-color: #dbeafe; /* bg-blue-100 */
+    color: #1e40af; /* text-blue-800 */
+}
+
+.book-card .rating {
+    display: flex;
+    align-items: center;
+    font-size: 0.9rem;
+    color: #4b5563; /* text-gray-700 */
+    margin-bottom: 0.75rem;
+}
+
+.book-card .rating .stars {
+    color: #f59e0b; /* text-yellow-500 */
+    margin-right: 0.25rem;
+}
+
+.book-card .estimated-time {
+    font-size: 0.9rem;
+    color: #4b5563; /* text-gray-700 */
+    margin-bottom: 1rem;
+}
+
+.book-card .availability-status {
+    font-weight: 600; /* font-semibold */
+    margin-top: auto; /* Pushes status and buttons to the bottom */
+    margin-bottom: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #e5e7eb; /* border-t border-gray-200 */
+}
+
+.book-card .availability-status.available {
+    color: #10b981; /* text-green-500 */
+}
+
+.book-card .availability-status.borrowed {
+    color: #ef4444; /* text-red-500 */
+}
+
+.book-card .cta-buttons {
+    display: flex;
+    gap: 0.75rem; /* space-x-3 */
+    margin-top: 0.5rem;
+}
+
+.book-card .cta-buttons button {
+    flex: 1; /* Buttons take equal width */
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem; /* rounded-xl */
+    font-weight: 600; /* font-semibold */
+    transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+}
+
+.book-card .cta-buttons .borrow-btn {
+    background-color: #f97316; /* bg-orange-500 */
+    color: white;
+}
+
+.book-card .cta-buttons .borrow-btn:hover:not(:disabled) {
+    background-color: #ea580c; /* hover:bg-orange-600 */
+    transform: translateY(-1px);
+}
+
+.book-card .cta-buttons .borrow-btn:disabled {
+    background-color: #d1d5db; /* bg-gray-400 */
+    cursor: not-allowed;
+}
+
+.book-card .cta-buttons .listen-btn {
+    background-color: #e5e7eb; /* bg-gray-200 */
+    color: #1f2937; /* text-gray-900 */
+}
+
+.book-card .cta-buttons .listen-btn:hover:not(:disabled) {
+    background-color: #d1d5db; /* hover:bg-gray-300 */
+    transform: translateY(-1px);
+}
+
+.book-card .cta-buttons .listen-btn:disabled {
+    background-color: #d1d5db; /* bg-gray-400 */
+    cursor: not-allowed;
+}
+
+/* Hero Section Blob Animation */
+@keyframes blob {
+    0% {
+        transform: translate(0px, 0px) scale(1);
+    }
+    33% {
+        transform: translate(30px, -50px) scale(1.1);
+    }
+    66% {
+        transform: translate(-20px, 20px) scale(0.9);
+    }
+    100% {
+        transform: translate(0px, 0px) scale(1);
+    }
+}
+
+.animate-blob {
+    animation: blob 7s infinite cubic-bezier(0.6, 0.01, 0.3, 0.9);
+}
+
+.animation-delay-2000 {
+    animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+    animation-delay: 4s;
+}
+
+/* Loading Overlay */
+#loading-overlay {
+    background-color: rgba(0, 0, 0, 0.75);
+    z-index: 100;
+}
+
+/* Basic styling for borrowed book list items */
+.borrowed-book-item {
+    display: flex;
+    align-items: center;
+    background-color: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.borrowed-book-item img {
+    width: 80px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 0.5rem;
+    margin-right: 1rem;
+}
+.borrowed-book-details {
+    flex-grow: 1;
+}
+.borrowed-book-details h4 {
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 0.25rem;
+}
+.borrowed-book-details p {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 0.25rem;
+}
+.borrowed-book-item .return-btn {
+    background-color: #2563eb; /* blue-600 */
+    color: white;
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+}
+.borrowed-book-item .return-btn:hover {
+    background-color: #1d4ed8; /* blue-700 */
+}
+.borrowed-book-item .returned-status {
+    color: #10b981; /* green-500 */
+    font-weight: 600;
+    margin-left: 1rem;
+}
+
+/* Reading Progress Styles */
+.reading-progress-mini {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background-color: #f9fafb;
+    border-radius: 0.375rem;
+    border: 1px solid #e5e7eb;
+}
+
+.reading-progress-mini .bg-orange-500 {
+    background-color: #f97316;
+}
+
+.reading-progress-mini .bg-green-500 {
+    background-color: #10b981;
+}
+
+/* Progress bar animations */
+.reading-progress-mini .bg-orange-500,
+.reading-progress-mini .bg-green-500 {
+    transition: width 0.3s ease-in-out;
+}
+
+/* Progress bar in borrowed books */
+.borrowed-book-item .reading-progress-mini {
+    margin-top: 0.5rem;
+    padding: 0.25rem;
+    background-color: #f3f4f6;
+    border-radius: 0.25rem;
+}
+
+/* Add any additional custom styles below */
+
+/* Admin Dashboard Styles */
+.admin-nav-link.active {
+    background-color: #fef3c7;
+    color: #d97706;
+    font-weight: 500;
+}
+
+.admin-nav-link:hover:not(.active) {
+    background-color: #fef3c7;
+    color: #d97706;
+}
+
+.admin-page-content {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Admin table styles */
+.admin-table th {
+    background-color: #f9fafb;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.admin-table td {
+    padding: 1rem 1.5rem;
+    vertical-align: middle;
+}
+
+/* Admin modal styles */
+#admin-dashboard-modal {
+    z-index: 60;
+}
+
+#admin-dashboard-modal .modal-content {
+    max-height: 95vh;
+    overflow: hidden;
+}
+
+/* Chart container styles */
+canvas {
+    max-height: 300px;
+}
+
+/* Toast notification styles */
+#toast {
+    transition: all 0.3s ease-in-out;
+}
+
+#toast.hidden {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+/* Responsive admin layout */
+@media (max-width: 768px) {
+    #admin-dashboard-modal .modal-content {
+        width: 95vw;
+        height: 95vh;
+    }
+    
+    #admin-dashboard-modal .sidebar {
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    #admin-dashboard-modal .main-content {
+        width: 100%;
+    }
+}

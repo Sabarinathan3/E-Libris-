@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-libris Digital Library</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter font from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="font-inter bg-gray-50 text-gray-800">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-sm py-4 px-6 flex justify-between items-center rounded-b-lg">
+        <div class="flex items-center space-x-2">
+            <i class="fas fa-book-open text-orange-500 text-2xl"></i>
+            <span class="text-2xl font-bold text-gray-900">E-Libris</span>
+        </div>
+        <div class="hidden md:flex space-x-6 text-lg font-medium">
+            <a href="#" class="text-gray-700 hover:text-orange-500 transition-colors">Browse</a>
+            <a href="#" class="text-gray-700 hover:text-orange-500 transition-colors">Categories</a>
+            <a href="#" class="text-gray-700 hover:text-orange-500 transition-colors">Recommendations</a>
+            <a href="#" class="text-gray-700 hover:text-orange-500 transition-colors">About</a>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button class="text-gray-700 hover:text-orange-500 transition-colors text-xl">
+                <i class="fas fa-search"></i>
+            </button>
+            <button id="nav-user-login-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-600 transition-colors">
+                <i class="fas fa-user mr-2"></i>User Login
+            </button>
+            <button id="nav-admin-login-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-600 transition-colors">
+                <i class="fas fa-user-shield mr-2"></i>Admin Login
+            </button>
+            <button id="nav-get-started-btn" class="bg-orange-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-orange-600 transition-colors">
+                Get Started
+            </button>
+            <div id="user-profile-menu" class="relative hidden">
+                <button id="user-menu-btn" class="flex items-center space-x-2 bg-gray-200 px-3 py-2 rounded-full hover:bg-gray-300 transition-colors">
+                    <i class="fas fa-user-circle text-xl"></i>
+                    <span id="user-display-name" class="font-medium"></span>
+                    <i class="fas fa-chevron-down text-xs"></i>
+                </button>
+                <!-- User Dropdown for Regular Users -->
+                <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-10 hidden">
+                    <div class="px-4 py-2 border-b border-gray-200">
+                        <div class="text-sm text-gray-600">Borrowing Status</div>
+                        <div id="borrowing-status-indicator" class="text-green-600 font-semibold">0/2 books borrowed</div>
+                    </div>
+                    <a href="#" id="view-borrowed-books-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">My Borrowed Books</a>
+                    <a href="#" id="reading-progress-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">Reading Progress</a>
+                    <hr class="my-1">
+                    <button id="nav-logout-btn" class="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100">Logout</button>
+                </div>
+
+                <!-- Admin Dropdown for Admin Users -->
+                <div id="admin-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-10 hidden">
+                    <div class="px-4 py-2 border-b border-gray-200">
+                        <div class="text-sm text-gray-600">Admin Panel</div>
+                        <div class="text-red-600 font-semibold">Administrator Access</div>
+                    </div>
+                    <a href="#" id="admin-dashboard-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">Admin Dashboard</a>
+                    <a href="#" id="librarian-dashboard-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">Librarian Dashboard</a>
+                    <a href="#" id="reading-progress-btn-admin" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">Reading Progress</a>
+                    <hr class="my-1">
+                    <button id="nav-logout-btn" class="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative bg-gradient-to-br from-blue-100 to-white py-20 px-6 md:px-12 lg:px-24 overflow-hidden rounded-b-xl shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between">
+            <div class="md:w-1/2 text-center md:text-left z-10">
+                <h2 class="text-5xl md:text-6xl font-extrabold text-gray-900 leading-tight mb-4">
+                    Your Gateway to <span class="text-orange-500">Limitless Knowledge</span>
+                </h2>
+                <p class="text-lg text-gray-700 mb-8 max-w-lg mx-auto md:mx-0">
+                    Discover, borrow, and enjoy thousands of e-books and audiobooks with personalized recommendations, secure DRM protection, and seamless digital reading experience.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center md:justify-start space-y-4 sm:space-y-0 sm:space-x-4">
+                    <button class="bg-orange-500 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-orange-600 transition-transform transform hover:scale-105 shadow-lg">
+                        <i class="fas fa-book mr-2"></i> Start Reading
+                    </button>
+                    <button class="bg-white text-gray-800 border border-gray-300 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-gray-100 transition-transform transform hover:scale-105 shadow-lg">
+                        Browse Library
+                    </button>
+                </div>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+                    <div class="flex items-center flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                        <i class="fas fa-download text-3xl text-blue-500"></i>
+                        <div>
+                            <h4 class="font-semibold text-gray-900">Online Reading</h4>
+                            <p class="text-sm text-gray-600">Read anywhere &    Anytime</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                        <i class="fas fa-shield-alt text-3xl text-green-500"></i>
+                        <div>
+                            <h4 class="font-semibold text-gray-900">DRM Protected</h4>
+                            <p class="text-sm text-gray-600">Secure content delivery</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                        <i class="fas fa-star text-3xl text-yellow-500"></i>
+                        <div>
+                            <h4 class="font-semibold text-gray-900">Personalized</h4>
+                            <p class="text-sm text-gray-600">AI-powered recommendations</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="md:w-1/2 mt-10 md:mt-0 flex justify-center relative">
+                <!-- Image of a bookshelf -->
+                <img src="library.jpg" alt="Digital Bookshelf" class="w-full max-w-md rounded-xl shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-300" onerror="this.onerror=null;this.src='https://placehold.co/600x400/F0F0F0/333333?text=Digital+Library';">
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+                <div class="absolute top-0 right-0 w-48 h-48 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+                <div class="absolute bottom-0 left-0 w-40 h-40 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Collection Section -->
+    <section class="py-16 px-6 md:px-12 lg:px-24">
+        <div class="max-w-7xl mx-auto text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-900 mb-4">Featured Collection</h2>
+            <p class="text-lg text-gray-600">Discover our handpicked selection of trending books and audiobooks across various genres</p>
+            <div class="mt-8 flex justify-center space-x-4 flex-wrap gap-4">
+                <input type="text" id="search-input" placeholder="Search by title, author..." class="px-4 py-2 border rounded-lg shadow-sm focus:ring-orange-500 focus:border-orange-500 w-full max-w-md">
+                <select id="genre-filter" class="px-4 py-2 border rounded-lg shadow-sm focus:ring-orange-500 focus:border-orange-500">
+                    <option value="">All Genres</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Science">Science</option>
+                    <option value="Business">Business</option>
+                    <option value="Psychology">Psychology</option>
+                    <option value="Fiction">Fiction</option>
+                    <option value="Non-Fiction">Non-Fiction</option>
+                    <option value="History">History</option>
+                    <!-- Add more genres as needed -->
+                </select>
+                <button id="apply-filters-btn" class="bg-blue-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-600 transition-colors">Apply Filters</button>
+                <button id="toggle-search-source-btn" class="bg-purple-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-purple-600 transition-colors">
+                    Search: <span id="current-search-source">Internal Library</span>
+                </button>
+            </div>
+        </div>
+        <div id="book-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
+            <!-- Book cards will be dynamically loaded here -->
+            <div class="text-center text-gray-500 col-span-full" id="loading-books-message">Loading books...</div>
+            <div class="text-center text-gray-500 col-span-full hidden" id="no-books-message">No books found.</div>
+        </div>
+    </section>
+
+    <!-- NEW: Recommended Books Section -->
+    <section id="recommended-books-section" class="py-16 px-6 md:px-12 lg:px-24 hidden">
+        <div class="max-w-7xl mx-auto text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-900 mb-4">Recommended for You</h2>
+            <p class="text-lg text-gray-600">Based on popular choices and your reading history.</p>
+        </div>
+        <div id="recommended-book-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
+            <!-- Recommended book cards will be dynamically loaded here -->
+            <div class="text-center text-gray-500 col-span-full" id="loading-recommendations-message">Loading recommendations...</div>
+            <div class="text-center text-gray-500 col-span-full hidden" id="no-recommendations-message">No recommendations available at the moment.</div>
+        </div>
+    </section>
+
+    <!-- Key Features Section (from three.jpg) -->
+    <section class="py-16 px-6 md:px-12 lg:px-24 bg-white">
+        <div class="max-w-7xl mx-auto text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-900 mb-4">Everything You Need for Digital Reading</h2>
+            <p class="text-lg text-gray-600">Our platform combines cutting-edge technology with user-friendly design to deliver the ultimate digital library experience</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-blue-100 text-blue-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-book-reader"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Vast Digital Collection</h3>
+                <p class="text-gray-600">Access thousands of e-books and audiobooks across all genres, from bestsellers to academic texts.</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-purple-100 text-purple-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">AI-Powered Recommendations</h3>
+                <p class="text-gray-600">Get personalized book suggestions based on your reading history, preferences, and ratings.</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-green-100 text-green-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">DRM Security</h3>
+                <p class="text-gray-600">Enjoy secure content delivery with advanced DRM protection that prevents unauthorized sharing.</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-yellow-100 text-yellow-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-download"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Online Reading</h3>
+                <p class="text-gray-600">Read books and audiobooks for online access, perfect for commuting or traveling.</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-red-100 text-red-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Flexible Borrowing</h3>
+                <p class="text-gray-600">Borrow books with automatic return dates, renewal options, and due date reminders.</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-md text-center flex flex-col items-center">
+                <div class="bg-indigo-100 text-indigo-600 p-4 rounded-full mb-4 text-3xl">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">User Management</h3>
+                <p class="text-gray-600">Complete profile management with borrowing history, preferences, and reading statistics.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistics Section (from five.jpg) -->
+    <section class="py-16 px-6 md:px-12 lg:px-24 bg-gray-900 text-white">
+        <div class="max-w-7xl mx-auto text-center mb-12">
+            <h2 class="text-4xl font-bold mb-4">Trusted by Readers Worldwide</h2>
+            <p class="text-lg text-gray-400">Join our growing community of book lovers and discover why we're the preferred digital library platform</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto text-center">
+            <div class="flex flex-col items-center">
+                <div class="text-blue-400 text-5xl mb-4"><i class="fas fa-book-open"></i></div>
+                <h3 class="text-4xl font-bold">50,000+</h3>
+                <p class="text-gray-400">Books Available</p>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="text-green-400 text-5xl mb-4"><i class="fas fa-users"></i></div>
+                <h3 class="text-4xl font-bold">10,000+</h3>
+                <p class="text-gray-400">Active Readers</p>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="text-purple-400 text-5xl mb-4"><i class="fas fa-download"></i></div>
+                <h3 class="text-4xl font-bold">1M+</h3>
+                <p class="text-400">Downloads</p>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="text-yellow-400 text-5xl mb-4"><i class="fas fa-star"></i></div>
+                <h3 class="text-4xl font-bold">4.5/5</h3>
+                <p class="text-gray-400">User Rating</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer (from five.jpg) -->
+    <footer class="bg-gray-950 text-gray-400 py-12 px-6 md:px-12 lg:px-24">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+                <div class="flex items-center space-x-2 mb-4">
+                    <i class="fas fa-book-open text-orange-500 text-2xl"></i>
+                    <span class="text-xl font-bold text-white">Digital Library</span>
+                </div>
+                <p class="text-sm">Your gateway to limitless knowledge. Access thousands of books and audiobooks with AI-powered recommendations and secure DRM protection.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Quick Links</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="#" class="hover:text-white transition-colors">Browse Books</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Categories</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Recommendations</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Services</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="#" class="hover:text-white transition-colors">E-book Library</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Audiobooks</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Offline Reading</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Admin Dashboard</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Contact Us</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><i class="fas fa-envelope mr-2"></i> e-libris@digitallibrary.com</li>
+                    <li><i class="fas fa-phone mr-2"></i> +91 8015738784</li>
+                    <li><i class="fas fa-map-marker-alt mr-2"></i> Sarathy Nagar, Chennai</li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-gray-700 mt-8 pt-8 text-center text-sm">
+            <p>&copy; 2025 E-Libris Digital Library Platform. All rights reserved.</p>
+            <div class="mt-2 space-x-4">
+                <a href="#" class="hover:text-white transition-colors">Privacy Policy</a>
+                <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
+                <a href="#" class="hover:text-white transition-colors">Cookie Policy</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- User Login Modal -->
+    <div id="login-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+            <h2 class="text-3xl font-bold mb-6 text-center text-gray-900">User Login</h2>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="login-email" class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                    <input type="email" id="login-email" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="your@example.com" required>
+                </div>
+                <div class="mb-6">
+                    <label for="login-password" class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="login-password" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="********" required>
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:shadow-outline transition-colors">
+                        User Login
+                    </button>
+                    <button type="button" id="switch-to-register" class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">
+                        Don't have an account? Register
+                    </button>
+                </div>
+                <p id="login-error-message" class="text-red-500 text-xs italic mt-4 hidden"></p>
+            </form>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="admin-login-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+            <div class="text-center mb-6">
+                <i class="fas fa-user-shield text-red-500 text-4xl mb-4"></i>
+                <h2 class="text-3xl font-bold text-gray-900">Admin Login</h2>
+                <p class="text-gray-600 mt-2">Access administrative dashboard</p>
+            </div>
+            <form id="admin-login-form">
+                <div class="mb-4">
+                    <label for="admin-login-email" class="block text-gray-700 text-sm font-bold mb-2">Admin Email</label>
+                    <input type="email" id="admin-login-email" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="admin@example.com" required>
+                </div>
+                <div class="mb-6">
+                    <label for="admin-login-password" class="block text-gray-700 text-sm font-bold mb-2">Admin Password</label>
+                    <input type="password" id="admin-login-password" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="********" required>
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:shadow-outline transition-colors">
+                        Admin Login
+                    </button>
+                    <!-- Admin account creation removed as per requirements -->
+                </div>
+                <p id="admin-login-error-message" class="text-red-500 text-xs italic mt-4 hidden"></p>
+            </form>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="register-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+            <h2 class="text-3xl font-bold mb-6 text-center text-gray-900">Register for E-libris</h2>
+            <form id="register-form">
+                <div class="mb-4">
+                    <label for="register-name" class="block text-gray-700 text-sm font-bold mb-2">Name</label>
+                    <input type="text" id="register-name" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="Your Name" required>
+                </div>
+                <div class="mb-4">
+                    <label for="register-email" class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                    <input type="email" id="register-email" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="your@example.com" required>
+                </div>
+                <div class="mb-6">
+                    <label for="register-password" class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="register-password" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="********" required>
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:shadow-outline transition-colors">
+                        Register
+                    </button>
+                    <button type="button" id="switch-to-login" class="inline-block align-baseline font-bold text-sm text-orange-500 hover:text-orange-800">
+                        Already have an account? Login
+                    </button>
+                </div>
+                <p id="register-error-message" class="text-red-500 text-xs italic mt-4 hidden"></p>
+            </form>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Borrowed Books Modal -->
+    <div id="borrowed-books-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 class="text-3xl font-bold mb-6 text-center text-gray-900">My Borrowed Books</h2>
+            <div id="borrowed-books-list" class="space-y-4">
+                <!-- Borrowed books will be loaded here -->
+                <p id="no-borrowed-books-message" class="text-center text-gray-500 hidden">You haven't borrowed any books yet.</p>
+            </div>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Reading Progress Modal -->
+    <div id="reading-progress-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <h2 class="text-3xl font-bold mb-6 text-center text-gray-900">Reading Progress</h2>
+            
+            <!-- Reading Statistics Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-blue-50 p-6 rounded-lg text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="total-books-read">0</div>
+                    <div class="text-sm text-blue-600">Total Books Read</div>
+                </div>
+                <div class="bg-green-50 p-6 rounded-lg text-center">
+                    <div class="text-3xl font-bold text-green-600" id="current-reading">0</div>
+                    <div class="text-sm text-green-600">Currently Reading</div>
+                </div>
+                <div class="bg-purple-50 p-6 rounded-lg text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="reading-streak">0</div>
+                    <div class="text-sm text-purple-600">Day Streak</div>
+                </div>
+            </div>
+
+            <!-- Reading Progress Chart -->
+            <div class="bg-white p-6 rounded-lg border border-gray-200 mb-6">
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Reading Activity (Last 30 Days)</h3>
+                <canvas id="reading-progress-chart" width="800" height="300"></canvas>
+            </div>
+
+            <!-- Genre Preferences -->
+            <div class="bg-white p-6 rounded-lg border border-gray-200 mb-6">
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Favorite Genres</h3>
+                <canvas id="genre-preferences-chart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Recent Reading Activity -->
+            <div class="bg-white p-6 rounded-lg border border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Recent Reading Activity</h3>
+                <div id="recent-reading-activity" class="space-y-3">
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                        <p>Loading reading activity...</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Audiobook Player Modal -->
+    <div id="audiobook-player-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-xl">
+            <h2 id="audiobook-title" class="text-2xl font-bold mb-4 text-center text-gray-900"></h2>
+            <p id="audiobook-author" class="text-center text-gray-600 mb-6"></p>
+            <audio id="audio-player" controls class="w-full mb-4">
+                Your browser does not support the audio element.
+            </audio>
+            <div class="flex justify-center space-x-4">
+                <button id="audio-rewind-btn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300 transition-colors">
+                    <i class="fas fa-backward mr-2"></i> Rewind 10s
+                </button>
+                <button id="audio-forward-btn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300 transition-colors">
+                    Forward 10s <i class="fas fa-forward ml-2"></i>
+                </button>
+            </div>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- E-book Reading Mode Modal -->
+    <div id="ebook-reader-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
+            <h2 id="ebook-title" class="text-2xl font-bold mb-4 text-center text-gray-900"></h2>
+            <p id="ebook-author" class="text-center text-gray-600 mb-6"></p>
+            <div id="ebook-content-viewer" class="flex-grow bg-gray-100 p-4 rounded-lg overflow-y-auto mb-4">
+                <!-- Content will be loaded here. For PDFs, an iframe or PDF.js would be used. -->
+                <p class="text-gray-700 text-center">Loading book content...</p>
+                <iframe id="pdf-viewer-iframe" style="width:100%; height:100%; border:none;" class="hidden"></iframe>
+                <div id="text-viewer-div" class="hidden text-lg leading-relaxed"></div>
+            </div>
+            <div class="flex justify-center space-x-4">
+                <button id="reading-mode-settings-btn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300 transition-colors">
+                    <i class="fas fa-cog mr-2"></i> Settings
+                </button>
+                <button id="mark-as-read-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-600 transition-colors">
+                    <i class="fas fa-check-circle mr-2"></i> Mark as Read
+                </button>
+            </div>
+            <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-[100] hidden">
+        <div class="flex flex-col items-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-orange-500"></div>
+            <p class="text-white text-lg mt-4">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Modal -->
+    <div id="admin-dashboard-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-7xl h-[95vh] flex flex-col">
+            <!-- Admin Header -->
+            <div class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <i class="fas fa-book-open text-orange-500 text-2xl"></i>
+                        <h1 class="text-2xl font-bold text-gray-900">E-Libris Admin Dashboard</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <i class="fas fa-bell text-gray-500 text-xl cursor-pointer hover:text-orange-500 transition-colors"></i>
+                            <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <span id="current-time"></span>
+                        </div>
+                        <button class="modal-close-btn text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Content -->
+            <div class="flex flex-1 overflow-hidden">
+                <!-- Sidebar -->
+                <div class="bg-gray-50 w-64 flex-shrink-0 border-r border-gray-200">
+                    <nav class="p-4 space-y-2">
+                        <a href="#dashboard" class="admin-nav-link active flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            <i class="fas fa-tachometer-alt w-5"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="#books" class="admin-nav-link flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            <i class="fas fa-book w-5"></i>
+                            <span>Manage Books</span>
+                        </a>
+                        <a href="#users" class="admin-nav-link flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            <i class="fas fa-users w-5"></i>
+                            <span>Manage Users</span>
+                        </a>
+                        <a href="#borrow" class="admin-nav-link flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            <i class="fas fa-exchange-alt w-5"></i>
+                            <span>Borrow Requests</span>
+                        </a>
+                        <a href="#reports" class="admin-nav-link flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            <i class="fas fa-chart-bar w-5"></i>
+                            <span>Reports & Analytics</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Main Admin Content -->
+                <div class="flex-1 overflow-y-auto bg-gray-50 p-6">
+                    <!-- Dashboard Overview -->
+                    <div id="admin-dashboard-content" class="admin-page-content">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <div class="flex items-center">
+                                    <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                        <i class="fas fa-book text-2xl"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <p class="text-sm font-medium text-gray-600">Total Books</p>
+                                        <p id="total-books" class="text-2xl font-bold text-gray-900">0</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <div class="flex items-center">
+                                    <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                        <i class="fas fa-users text-2xl"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <p class="text-sm font-medium text-gray-600">Total Users</p>
+                                        <p id="total-users" class="text-2xl font-bold text-gray-900">0</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <div class="flex items-center">
+                                    <div class="p-3 rounded-full bg-orange-100 text-orange-600">
+                                        <i class="fas fa-exchange-alt text-2xl"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <p class="text-sm font-medium text-gray-600">Active Borrows</p>
+                                        <p id="active-borrows" class="text-2xl font-bold text-gray-900">0</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <div class="flex items-center">
+                                    <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                        <i class="fas fa-chart-line text-2xl"></i>
+                                    </div>
+                                    <div class="ml-4">
+                                        <p class="text-sm font-medium text-gray-600">Monthly Growth</p>
+                                        <p id="monthly-growth" class="text-2xl font-bold text-gray-900">+12%</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                                <div id="recent-activity" class="space-y-3">
+                                    <div class="text-center text-gray-500 py-8">
+                                        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                        <p>Loading recent activity...</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Popular Genres</h3>
+                                <canvas id="genres-chart" width="400" height="200"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Borrowing Trends</h3>
+                            <canvas id="borrowing-trends-chart" width="800" height="300"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Manage Books -->
+                    <div id="admin-books-content" class="admin-page-content hidden">
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                            <div class="p-6 border-b border-gray-200">
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
+                                    <h2 class="text-2xl font-bold text-gray-900">Manage Books</h2>
+                                    <button id="add-book-btn" class="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors">
+                                        <i class="fas fa-plus mr-2"></i>Add New Book
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6">
+                                <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                                    <input type="text" id="book-search" placeholder="Search books..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                    <select id="genre-filter-admin" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                        <option value="">All Genres</option>
+                                        <option value="Technology">Technology</option>
+                                        <option value="Science">Science</option>
+                                        <option value="Business">Business</option>
+                                        <option value="Psychology">Psychology</option>
+                                        <option value="Fiction">Fiction</option>
+                                        <option value="Non-Fiction">Non-Fiction</option>
+                                        <option value="History">History</option>
+                                    </select>
+                                    <select id="availability-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                        <option value="">All Status</option>
+                                        <option value="true">Available</option>
+                                        <option value="false">Borrowed</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Book</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Genre</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-books-table-body" class="bg-white divide-y divide-gray-200">
+                                            <tr>
+                                                <td colspan="5" class="px-6 py-4 text-center text-gray-500">
+                                                    <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
+                                                    <p>Loading books...</p>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manage Users -->
+                    <div id="admin-users-content" class="admin-page-content hidden">
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                            <div class="p-6 border-b border-gray-200">
+                                <h2 class="text-2xl font-bold text-gray-900">Manage Users</h2>
+                            </div>
+                            
+                            <div class="p-6">
+                                <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                                    <input type="text" id="user-search" placeholder="Search users..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                    <select id="role-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                        <option value="">All Roles</option>
+                                        <option value="student">Student</option>
+                                        <option value="librarian">Librarian</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                    <select id="status-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                        <option value="">All Status</option>
+                                        <option value="active">Active</option>
+                                        <option value="blocked">Blocked</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Books Borrowed</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-users-table-body" class="bg-white divide-y divide-gray-200">
+                                            <tr>
+                                                <td colspan="5" class="px-6 py-4 text-center text-gray-500">
+                                                    <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
+                                                    <p>Loading users...</p>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Borrow Requests -->
+                    <div id="admin-borrow-content" class="admin-page-content hidden">
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                            <div class="p-6 border-b border-gray-200">
+                                <h2 class="text-2xl font-bold text-gray-900">Borrow Requests</h2>
+                            </div>
+                            
+                            <div class="p-6">
+                                <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                                    <select id="request-status-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                        <option value="">All Status</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="approved">Approved</option>
+                                        <option value="denied">Denied</option>
+                                    </select>
+                                    <input type="date" id="date-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                                </div>
+                                
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-xs font-medium text-gray-500 uppercase tracking-wider">Book</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request Date</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-borrow-table-body" class="bg-white divide-y divide-gray-200">
+                                            <tr>
+                                                <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                                                    <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
+                                                    <p>Loading borrow requests...</p>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reports & Analytics -->
+                    <div id="admin-reports-content" class="admin-page-content hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Monthly Book Borrows</h3>
+                                <canvas id="monthly-borrows-chart" width="400" height="200"></canvas>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">User Activity</h3>
+                                <canvas id="user-activity-chart" width="400" height="200"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Top Performing Books</h3>
+                            <div id="top-books-list" class="space-y-3">
+                                <div class="text-center text-gray-500 py-8">
+                                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                    <p>Loading top books...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Export Reports</h3>
+                            <div class="flex flex-wrap gap-4">
+                                <button id="export-users-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Export Users Report
+                                </button>
+                                <button id="export-books-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Export Books Report
+                                </button>
+                                <button id="export-borrows-btn" class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Export Borrows Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Book Modal -->
+    <div id="book-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <h3 id="book-modal-title" class="text-2xl font-bold text-gray-900">Add New Book</h3>
+            </div>
+            <form id="book-form" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="book-title" class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                        <input type="text" id="book-title" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label for="book-author" class="block text-sm font-medium text-gray-700 mb-2">Author *</label>
+                        <input type="text" id="book-author" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label for="book-genre" class="block text-sm font-medium text-gray-700 mb-2">Genre *</label>
+                        <select id="book-genre" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                            <option value="">Select Genre</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Science">Science</option>
+                            <option value="Business">Business</option>
+                            <option value="Psychology">Psychology</option>
+                            <option value="Fiction">Fiction</option>
+                            <option value="Non-Fiction">Non-Fiction</option>
+                            <option value="History">History</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="book-rating" class="block text-sm font-medium text-gray-700 mb-2">Rating</label>
+                        <input type="number" id="book-rating" min="0" max="5" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label for="book-media-tag" class="block text-sm font-medium text-gray-700 mb-2">Media Type</label>
+                        <select id="book-media-tag" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                            <option value="E-book">E-book</option>
+                            <option value="Audiobook">Audiobook</option>
+                            <option value="PDF">PDF</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="book-cover-url" class="block text-sm font-medium text-gray-700 mb-2">Cover Image URL</label>
+                        <input type="url" id="book-cover-url" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="book-description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea id="book-description" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"></textarea>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <input type="checkbox" id="book-available" class="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded">
+                    <label for="book-available" class="text-sm font-medium text-gray-700">Book is available for borrowing</label>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancel-book-btn" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors">Save Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <div class="text-center">
+                <i id="confirm-icon" class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+                <h3 id="confirm-title" class="text-lg font-bold text-gray-900 mb-2">Confirm Action</h3>
+                <p id="confirm-message" class="text-gray-600 mb-6">Are you sure you want to perform this action?</p>
+                <div class="flex justify-center space-x-3">
+                    <button id="confirm-cancel-btn" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                    <button id="confirm-action-btn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success/Error Toast -->
+    <div id="toast" class="fixed top-4 right-4 z-[200] hidden">
+        <div class="bg-white rounded-lg shadow-lg border-l-4 p-4 max-w-sm">
+            <div class="flex items-center">
+                <i id="toast-icon" class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                <div>
+                    <p id="toast-title" class="font-medium text-gray-900">Success</p>
+                    <p id="toast-message" class="text-sm text-gray-600">Action completed successfully</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Admin User Modal - Removed as per requirements -->
+
+    <!-- Your custom scripts, which use import/export, must be loaded as modules -->
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
