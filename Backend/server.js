@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
 const fetch = require('node-fetch'); // You might need to install this: npm install node-fetch@2
+const path = require('path');
 
     // --- DIAGNOSTIC: Check if fetch is loaded correctly ---
     if (typeof fetch !== 'function') {
@@ -29,6 +30,15 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
         origin: ['http://127.0.0.1:5500', 'http://localhost:5500', 'http://localhost:3000'] // Add all possible origins for your frontend
     }));
     app.use(express.json()); // Parse JSON request bodies
+    // Serve static book files (Backend/public/**) as /static/**
+    app.use('/static', express.static(path.join(__dirname, 'public'), {
+        setHeaders(res, filePath) {
+            if (filePath.endsWith('.pdf')) res.setHeader('Content-Type', 'application/pdf');
+            if (filePath.endsWith('.epub')) res.setHeader('Content-Type', 'application/epub+zip');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+        }
+    }));
 
     // Middleware to verify Firebase ID token and check user roles
     const authenticateAndAuthorize = (requiredRoles) => async (req, res, next) => {
@@ -108,15 +118,9 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
         // Get Google Books API Key from config or environment variables
         const config = require('./config');
         const GOOGLE_BOOKS_API_KEY = process.env.GOOGLE_BOOKS_API_KEY || config.GOOGLE_BOOKS_API_KEY;
-        
-        if (!GOOGLE_BOOKS_API_KEY || GOOGLE_BOOKS_API_KEY === 'YOUR_GOOGLE_BOOKS_API_KEY_HERE') {
-            return res.status(500).json({ 
-                message: 'Google Books API key not configured. Please add your API key to the config file.',
-                error: 'API_KEY_MISSING'
-            });
-        }
-
-        const googleBooksApiUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&key=${GOOGLE_BOOKS_API_KEY}&maxResults=20`;
+        // Build URL that works with or without API key (unauthenticated quota is limited but avoids hard failure)
+        const keyPart = GOOGLE_BOOKS_API_KEY && GOOGLE_BOOKS_API_KEY !== 'YOUR_GOOGLE_BOOKS_API_KEY_HERE' ? `&key=${GOOGLE_BOOKS_API_KEY}` : '';
+        const googleBooksApiUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}${keyPart}&maxResults=20`;
 
         try {
             const response = await fetch(googleBooksApiUrl);
@@ -182,6 +186,42 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
         } catch (error) {
             console.error("Error searching Google Books:", error);
             res.status(500).json({ message: `Error searching external books: ${error.message}` });
+        }
+    });
+
+    // Lightweight volume details proxy (to check accessInfo.embeddable safely from backend)
+    app.get('/api/google-books/:volumeId', async (req, res) => {
+        try {
+            const { volumeId } = req.params;
+            const config = require('./config');
+            const GOOGLE_BOOKS_API_KEY = process.env.GOOGLE_BOOKS_API_KEY || config.GOOGLE_BOOKS_API_KEY;
+            const keyPart = GOOGLE_BOOKS_API_KEY && GOOGLE_BOOKS_API_KEY !== 'YOUR_GOOGLE_BOOKS_API_KEY_HERE' ? `?key=${GOOGLE_BOOKS_API_KEY}` : '';
+            const url = `https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(volumeId)}${keyPart}`;
+
+            const r = await fetch(url);
+            if (!r.ok) {
+                return res.status(r.status).json({ message: await r.text() });
+            }
+            const data = await r.json();
+
+            const payload = {
+                id: data.id,
+                volumeInfo: {
+                    title: data.volumeInfo?.title,
+                    authors: data.volumeInfo?.authors || [],
+                    description: data.volumeInfo?.description || '',
+                    imageLinks: data.volumeInfo?.imageLinks || null,
+                },
+                accessInfo: {
+                    embeddable: !!data.accessInfo?.embeddable,
+                    viewability: data.accessInfo?.viewability || 'UNKNOWN',
+                    webReaderLink: data.accessInfo?.webReaderLink || null
+                }
+            };
+            res.json(payload);
+        } catch (err) {
+            console.error('Google Books volume fetch error:', err);
+            res.status(500).json({ message: 'Failed to fetch Google Books volume.' });
         }
     });
 
@@ -417,49 +457,94 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
     });
 
 
-    // Protected route: Get user's borrowed books (Student only)
+    // Protected route: Get user's borrowed books (Student only) - Updated for subcollection structure
     app.get('/api/user/borrowed-books', authenticateAndAuthorize(null), async (req, res) => {
         const userId = req.uid;
         try {
-            const issuesSnapshot = await db.collection('issues')
-                .where('userId', '==', userId)
-                // .orderBy('issueDate', 'desc') // Removed orderBy to avoid index issues, sort on frontend
+            console.log(`[DEBUG] Fetching borrowed books for user: ${userId}`);
+            
+            // Fetch from users/{userId}/borrowedBooks subcollection
+            const borrowedBooksSnapshot = await db.collection('users').doc(userId)
+                .collection('borrowedBooks')
                 .get();
 
-            if (issuesSnapshot.empty) {
+            console.log(`[DEBUG] Found ${borrowedBooksSnapshot.size} borrowed books for user ${userId}`);
+
+            if (borrowedBooksSnapshot.empty) {
+                console.log('[DEBUG] No borrowed books found for user');
                 return res.status(200).json([]);
             }
 
-            // 1. Get all issue data and unique book IDs first
-            const issuesData = issuesSnapshot.docs.map(doc => ({ issueId: doc.id, ...doc.data() }));
-            const bookIds = [...new Set(issuesData.map(issue => issue.bookId))]; // Use a Set to get unique IDs
+            // Get all borrowed book data
+            const borrowedBooksData = borrowedBooksSnapshot.docs.map(doc => ({
+                borrowedBookId: doc.id,
+                ...doc.data()
+            }));
 
-            // 2. Fetch all required book documents in a single batch
+            console.log('[DEBUG] Borrowed books data structure:', borrowedBooksData[0]);
+
+            // Get unique book IDs to fetch book details
+            const bookIds = [...new Set(borrowedBooksData.map(item => item.bookId))];
+            console.log(`[DEBUG] Unique book IDs to fetch: ${bookIds.length}`);
+
+            // Fetch all book details in batch
             const bookPromises = bookIds.map(id => db.collection('books').doc(id).get());
             const bookDocs = await Promise.all(bookPromises);
 
-            // 3. Create a quick-lookup map for book details
+            // Create book lookup map
             const booksMap = new Map();
             bookDocs.forEach(doc => {
                 if (doc.exists) {
-                    booksMap.set(doc.id, { id: doc.id, ...doc.data() });
+                    const bookData = doc.data();
+                    booksMap.set(doc.id, {
+                        id: doc.id,
+                        ...bookData,
+                        // Ensure consistent field names
+                        coverImageUrl: bookData.coverImageUrl || bookData.coverImage || 'https://placehold.co/80x100/E0E0E0/333333?text=Cover',
+                        title: bookData.title || 'Unknown Title',
+                        author: bookData.author || 'Unknown Author',
+                        genre: bookData.genre || 'General'
+                    });
                 }
             });
 
-            // 4. Combine the data without extra database calls
-            const borrowedBooks = issuesData
-                .map(issue => ({
-                    ...issue,
-                    bookDetails: booksMap.get(issue.bookId)
-                }))
-                .filter(issue => issue.bookDetails); // Filter out any issues where the book was deleted
+            // Combine borrowed books with book details
+            const borrowedBooks = borrowedBooksData
+                .map(borrowedBook => {
+                    const bookDetails = booksMap.get(borrowedBook.bookId);
+                    if (!bookDetails) {
+                        console.warn(`[DEBUG] Book not found for borrowed book ${borrowedBook.borrowedBookId}, bookId: ${borrowedBook.bookId}`);
+                        return null;
+                    }
 
-            // Sort by issueDate descending on backend if no orderBy in query
-            borrowedBooks.sort((a, b) => new Date(b.issueDate) - new Date(a.issueDate));
+                    return {
+                        ...borrowedBook,
+                        bookDetails,
+                        // Ensure dates are properly formatted
+                        borrowDate: borrowedBook.borrowDate ? new Date(borrowedBook.borrowDate).toISOString() : null,
+                        dueDate: borrowedBook.dueDate ? new Date(borrowedBook.dueDate).toISOString() : null,
+                        returnDate: borrowedBook.returnDate ? new Date(borrowedBook.returnDate).toISOString() : null,
+                        // Add issueId for compatibility with existing frontend
+                        issueId: borrowedBook.borrowedBookId
+                    };
+                })
+                .filter(book => book !== null);
+
+            // Sort by borrow date descending
+            borrowedBooks.sort((a, b) => new Date(b.borrowDate) - new Date(a.borrowDate));
+
+            console.log(`[DEBUG] Returning ${borrowedBooks.length} borrowed books for user ${userId}`);
+            console.log('[DEBUG] Sample book structure:', borrowedBooks[0]);
+            
             res.status(200).json(borrowedBooks);
         } catch (error) {
-            console.error("Error fetching borrowed books:", error);
-            res.status(500).json({ message: 'Error fetching borrowed books.' });
+            console.error("[ERROR] Error fetching borrowed books:", error);
+            console.error("[ERROR] Error stack:", error.stack);
+            res.status(500).json({
+                message: 'Error fetching borrowed books.',
+                error: error.message,
+                stack: error.stack
+            });
         }
     });
 
@@ -977,20 +1062,20 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
         try {
             const userId = req.uid;
             
-            // Get user's active borrows
-            const activeIssuesSnapshot = await db.collection('issues')
-                .where('userId', '==', userId)
+            // Get user's active borrows from users/{uid}/borrowedBooks (subcollection structure)
+            const activeSnapshot = await db.collection('users').doc(userId)
+                .collection('borrowedBooks')
                 .where('returnDate', '==', null)
                 .get();
 
             const activeBorrows = [];
-            for (const doc of activeIssuesSnapshot.docs) {
-                const issueData = doc.data();
-                const bookDoc = await db.collection('books').doc(issueData.bookId).get();
+            for (const doc of activeSnapshot.docs) {
+                const borrowData = doc.data();
+                const bookDoc = await db.collection('books').doc(borrowData.bookId).get();
                 if (bookDoc.exists) {
                     activeBorrows.push({
-                        issueId: doc.id,
-                        ...issueData,
+                        issueId: doc.id, // keep key name for frontend compatibility
+                        ...borrowData,
                         bookDetails: { id: bookDoc.id, ...bookDoc.data() }
                     });
                 }
@@ -1019,6 +1104,51 @@ const fetch = require('node-fetch'); // You might need to install this: npm inst
                 status: 'error',
                 error: error.message
             });
+        }
+    });
+
+    // Return a borrowed book for subcollection structure
+    app.post('/api/user/borrowed-books/return', authenticateAndAuthorize(null), async (req, res) => {
+        const userId = req.uid;
+        const { borrowedBookId, bookId } = req.body || {};
+        if (!borrowedBookId || !bookId) {
+            return res.status(400).json({ message: 'borrowedBookId and bookId are required.' });
+        }
+        try {
+            const userBorrowRef = db.collection('users').doc(userId).collection('borrowedBooks').doc(borrowedBookId);
+            const userBorrowDoc = await userBorrowRef.get();
+            if (!userBorrowDoc.exists) {
+                return res.status(404).json({ message: 'Borrow record not found.' });
+            }
+
+            // Update borrow record
+            await userBorrowRef.update({
+                returnDate: new Date().toISOString(),
+                status: 'returned'
+            });
+
+            // Update book availability if those fields exist
+            const bookRef = db.collection('books').doc(bookId);
+            await db.runTransaction(async (tx) => {
+                const bookSnap = await tx.get(bookRef);
+                if (bookSnap.exists) {
+                    const data = bookSnap.data();
+                    const available = typeof data.availableCopies === 'number' ? data.availableCopies + 1 : undefined;
+                    if (available !== undefined) {
+                        tx.update(bookRef, { availableCopies: Math.max(0, available) });
+                    }
+                }
+                // Optionally increment user stat
+                const userRef = db.collection('users').doc(userId);
+                tx.update(userRef, {
+                    totalBooksBorrowed: admin.firestore.FieldValue.increment(1)
+                });
+            });
+
+            res.status(200).json({ message: 'Book returned successfully', status: 'success' });
+        } catch (error) {
+            console.error('[ERROR] Return borrowed book failed:', error);
+            res.status(500).json({ message: 'Failed to return book', error: error.message });
         }
     });
 

@@ -396,100 +396,241 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Function to create a book card element
     const createBookCard = (book) => {
-        const card = document.createElement('div');
-        card.className = 'book-card';
-
-        const isLibrarianOrAdmin = currentUserRole === 'librarian' || currentUserRole === 'admin';
-        const isGoogleBook = book.source === 'google-books';
-        const isAudiobook = book.mediaTag === 'Audiobook';
+        const isGoogleBook = book.source === 'google-books' || !!book.googleBookId || book.contentUrl || book.bookContent;
 
         let ctaButtonsHtml = '';
         if (isGoogleBook) {
-            // For Google Books, show borrow/return options for users
-            if (auth.currentUser) {
-                if (book.isBorrowed) {
-                    // Book is already borrowed - show return option
-                    ctaButtonsHtml += `
-                        <button class="return-google-book-btn bg-red-500 hover:bg-red-600 text-white" data-reading-list-id="${book.readingListId}" data-title="${book.title}">
-                            <i class="fas fa-undo mr-2"></i> Return
-                        </button>
-                    `;
-                } else {
-                    // Book is available - show borrow option
-                    ctaButtonsHtml += `
-                        <button class="borrow-google-book-btn bg-blue-500 hover:bg-blue-600 text-white" data-book-data='${JSON.stringify(book)}'>
-                            <i class="fas fa-book-reader mr-2"></i> Borrow
-                        </button>
-                    `;
-                }
-                
-                // Show read button if content is available
-                if (book.bookContent || book.contentUrl) {
-                    ctaButtonsHtml += `
-                        <button class="read-google-book-btn bg-green-500 hover:bg-green-600 text-white" data-book-id="${book.id}" data-title="${book.title}" data-author="${book.author}" data-content="${encodeURIComponent(book.bookContent || '')}" data-content-url="${book.contentUrl || ''}">
-                            <i class="fas fa-book-open mr-2"></i> Read Now
-                        </button>
-                    `;
-                }
-            } else {
-                ctaButtonsHtml += `
-                    <button class="bg-gray-400 text-white cursor-not-allowed" disabled>
-                        Log in to Borrow
-                    </button>
-                `;
-            }
-            
-            // Librarians/admins can still add Google Books to the library
-            if (isLibrarianOrAdmin) {
-                ctaButtonsHtml += `
-                    <button class="add-to-library-btn bg-green-500 hover:bg-green-600 text-white" data-book-data='${JSON.stringify(book)}'>
-                        <i class="fas fa-plus-circle mr-2"></i> Add to Library
-                    </button>
-                `;
-            }
+            const bookData = {
+                id: book.id,
+                title: book.title,
+                author: book.author,
+                genre: book.genre,
+                coverImageUrl: book.coverImageUrl,
+                bookContent: book.bookContent || '',
+                contentUrl: book.contentUrl || '',
+                source: 'google-books'
+            };
 
+            if (book.isBorrowed) {
+                ctaButtonsHtml = `
+                    <button class="btn secondary return-google-book-btn" data-reading-list-id="${book.readingListId}" data-title="${book.title}">
+                        Return
+                    </button>
+                    <button class="btn primary read-inline-google-btn" data-book-id="${book.id}" data-title="${book.title}" data-author="${book.author}">Read</button>
+                `;
+            } else {
+                ctaButtonsHtml = `
+                    <button class="btn secondary borrow-google-book-btn" data-book-data='${JSON.stringify(bookData)}'>
+                        Add to Reading List
+                    </button>
+                    <button class="btn primary read-inline-google-btn" data-book-id="${book.id}" data-title="${book.title}" data-author="${book.author}">Read</button>
+                `;
+            }
         } else {
-            // Internal library books can be borrowed/listened/read
-            ctaButtonsHtml = `
-                <button class="borrow-btn bg-orange-500 hover:bg-orange-600 text-white" data-book-id="${book.id}" ${!book.isAvailable || !auth.currentUser ? 'disabled' : ''}>
-                    <i class="fas fa-book-reader mr-2"></i> Borrow
-                </button>
-                ${isAudiobook ? `
-                    <button class="listen-btn bg-gray-200 hover:bg-gray-300 text-gray-900" data-book-id="${book.id}" data-audio-url="${book.audioUrl || ''}" data-title="${book.title}" data-author="${book.author}" ${!auth.currentUser ? 'disabled' : ''}>
-                        <i class="fas fa-headphones mr-2"></i> Listen Now
-                    </button>
-                ` : `
-                    <button class="read-btn bg-gray-200 hover:bg-gray-300 text-gray-900" data-book-id="${book.id}" data-pdf-url="${book.pdfPreviewUrl || ''}" data-title="${book.title}" data-author="${book.author}" ${!auth.currentUser ? 'disabled' : ''}>
-                        <i class="fas fa-book-open mr-2"></i> Read Now
-                    </button>
-                `}
-            `;
+            // Internal library card. If user has an active borrow for this book, show Return
+            if (book.activeBorrowedBookId) {
+                ctaButtonsHtml = `
+                    <button class="btn primary return-internal-btn" data-borrowed-book-id="${book.activeBorrowedBookId}" data-book-id="${book.id}">Return</button>
+                    <button class="btn secondary read-inline-internal-btn" data-book-id="${book.id}" data-pdf-url="${book.pdfPreviewUrl || ''}" data-title="${book.title}" data-author="${book.author}">Read</button>
+                `;
+            } else {
+                ctaButtonsHtml = `
+                    <button class="btn primary borrow-btn" data-book-id="${book.id}" ${!book.isAvailable || !auth.currentUser ? 'disabled' : ''}>Borrow</button>
+                    <button class="btn secondary read-inline-internal-btn" data-book-id="${book.id}" data-pdf-url="${book.pdfPreviewUrl || ''}" data-title="${book.title}" data-author="${book.author}">Read</button>
+                `;
+            }
         }
 
+        const card = document.createElement('div');
+        card.className = 'book-card-unified';
         card.innerHTML = `
-            <img src="${book.coverImageUrl || 'https://placehold.co/250x350/E0E0E0/333333?text=No+Cover'}" alt="${book.title}" onerror="this.onerror=null;this.src='https://placehold.co/250x350/E0E0E0/333333?text=No+Cover';">
-            <div class="book-card-content">
-                <div class="meta-tags">
-                    <span class="tag media-tag">${book.mediaTag || 'E-book'}</span>
-                    <span class="tag genre-tag">${book.genre || 'General'}</span>
+            <div class="cover">
+                <img src="${book.coverImageUrl || 'https://placehold.co/240x360'}" alt="${book.title}" onerror="this.onerror=null;this.src='https://placehold.co/240x360';">
+            </div>
+            <div class="body">
+                <h3 class="title">${book.title || 'Untitled'}</h3>
+                <p class="author">by ${book.author || 'Unknown'}</p>
+                <div class="meta">
+                    ${book.rating ? `<span class="rating">★ ${Number(book.rating).toFixed(1)}</span>` : ''}
+                    ${isGoogleBook ? '<span class="source">External</span>' : ''}
                 </div>
-                <h3>${book.title}</h3>
-                <p class="author">by ${book.author}</p>
-                <div class="rating">
-                    <span class="stars">${'⭐'.repeat(Math.round(book.rating || 0))}</span>
-                    ${book.rating ? `(${book.rating.toFixed(1)})` : ''}
+                ${book.description ? `<p class="desc">${book.description}</p>` : ''}
+            </div>
+            <div class="actions">${ctaButtonsHtml}</div>
+            <div class="reading-module" data-book-id="${book.id}">
+                <div class="reader-head">
+                    <div class="title text-sm font-semibold truncate">${book.title || 'Untitled'}</div>
+                    <div class="reader-actions">
+                        ${book.activeBorrowedBookId ? `<button class=\"btn secondary return-internal-btn\" data-borrowed-book-id=\"${book.activeBorrowedBookId}\" data-book-id=\"${book.id}\">Return</button>` : ''}
+                        <button class="btn secondary close-reader-btn" type="button">Close</button>
+                    </div>
                 </div>
-                <p class="estimated-time">${book.estimatedTime || 'N/A'}</p>
-                <p class="availability-status ${book.isAvailable && !isGoogleBook ? 'available' : (isGoogleBook ? 'google-book' : 'borrowed')}">
-                    ${isGoogleBook ? 'External Source' : (book.isAvailable ? 'Available' : 'Currently Borrowed')}
-                </p>
-                <div class="cta-buttons">
-                    ${ctaButtonsHtml}
+                <div class="progress-row">
+                    <div class="progress-label">Reading progress</div>
+                    <div class="progress"><div class="bar" style="width:0%"></div></div>
+                    <div class="stats"><span class="progress-val">0%</span><span class="pages-text">Pages: <span class="pages-val">—</span></span></div>
+                </div>
+                <div class="reader-body">
+                    <iframe src="about:blank" loading="lazy"></iframe>
                 </div>
             </div>
         `;
         return card;
     };
+
+    // --- Network helpers ---
+    const fetchJsonWithRetry = async (url, { timeoutMs = 10000, retries = 1, ...options } = {}) => {
+        let attempt = 0;
+        let lastError;
+        while (attempt <= retries) {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                clearTimeout(id);
+                if (!res.ok) {
+                    const text = await res.text().catch(() => '');
+                    throw new Error(`HTTP ${res.status} ${res.statusText} ${text}`.trim());
+                }
+                const ct = res.headers.get('content-type') || '';
+                if (ct.includes('application/json')) return res.json();
+                const text = await res.text();
+                try { return JSON.parse(text); } catch (_) { return text; }
+            } catch (err) {
+                clearTimeout(id);
+                lastError = err;
+                if (err.name === 'AbortError') {
+                    console.warn(`Request timeout after ${timeoutMs}ms:`, url);
+                } else {
+                    console.warn(`Request failed (attempt ${attempt + 1}/${retries + 1}):`, url, err.message);
+                }
+                attempt += 1;
+                if (attempt > retries) throw lastError;
+                await new Promise(r => setTimeout(r, 350));
+            }
+        }
+        throw lastError;
+    };
+
+    // --- Inline Readers (PDF/ePub) ---
+    async function openPdfInModule(moduleEl, pdfUrl) {
+        const viewer = document.createElement('div');
+        viewer.style.height = '100%';
+        viewer.style.overflow = 'auto';
+        const body = moduleEl.querySelector('.reader-body');
+        body.innerHTML = '';
+        body.appendChild(viewer);
+
+        const progressText = moduleEl.querySelector('.progress-val');
+        const pagesVal = moduleEl.querySelector('.pages-val');
+        const bar = moduleEl.querySelector('.bar');
+
+        try {
+            const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+            pagesVal.textContent = pdf.numPages;
+
+            let currentPage = 1;
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            viewer.appendChild(canvas);
+
+            async function render(pageNum) {
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 1.3 });
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const pct = Math.round((pageNum / pdf.numPages) * 100);
+                progressText.textContent = `${pct}%`;
+                bar.style.width = `${pct}%`;
+            }
+
+            viewer.addEventListener('click', e => {
+                const next = e.clientX > viewer.getBoundingClientRect().width / 2;
+                currentPage = Math.min(Math.max(1, currentPage + (next ? 1 : -1)), pdf.numPages);
+                render(currentPage);
+            });
+            viewer.tabIndex = 0;
+            viewer.addEventListener('keydown', e => {
+                if (e.key === 'ArrowRight') currentPage = Math.min(pdf.numPages, currentPage + 1);
+                if (e.key === 'ArrowLeft') currentPage = Math.max(1, currentPage - 1);
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') render(currentPage);
+            });
+
+            await render(currentPage);
+        } catch (err) {
+            body.innerHTML = `
+              <div class="h-full flex items-center justify-center text-gray-500 text-center p-6">
+                <div>
+                  <div class="text-4xl mb-3">⚠️</div>
+                  <div class="font-medium">Unable to open PDF.</div>
+                  <div class="text-sm mt-1">${(err && err.message) || 'File missing or blocked.'}</div>
+                  ${pdfUrl ? `<a class="inline-block mt-3 text-blue-600 underline" href="${pdfUrl}" target="_blank" rel="noopener">Open in new tab</a>` : ''}
+                </div>
+              </div>`;
+            progressText.textContent = '0%';
+            bar.style.width = '0%';
+            moduleEl.querySelector('.pages-val').textContent = '—';
+        }
+    }
+
+    async function openEpubInModule(moduleEl, epubUrl) {
+        const body = moduleEl.querySelector('.reader-body');
+        body.innerHTML = '';
+        const host = document.createElement('div');
+        host.style.height = '100%';
+        body.appendChild(host);
+
+        const progressText = moduleEl.querySelector('.progress-val');
+        const pagesVal = moduleEl.querySelector('.pages-val');
+        const bar = moduleEl.querySelector('.bar');
+
+        try {
+            const book = ePub(epubUrl);
+            const rendition = book.renderTo(host, { width: '100%', height: '100%', spread: 'auto' });
+            await rendition.display();
+
+            const locations = await book.locations.generate(1024);
+            pagesVal.textContent = locations.total;
+
+            function update(loc) {
+                const pct = Math.round(book.locations.percentageFromCfi(loc.start.cfi) * 100);
+                progressText.textContent = `${pct}%`;
+                bar.style.width = `${pct}%`;
+            }
+
+            rendition.on('relocated', update);
+
+            host.addEventListener('click', e => {
+                const next = e.clientX > host.getBoundingClientRect().width / 2;
+                next ? rendition.next() : rendition.prev();
+            });
+        } catch (err) {
+            body.innerHTML = `
+              <div class="h-full flex items-center justify-center text-gray-500 text-center p-6">
+                <div>
+                  <div class="text-4xl mb-3">⚠️</div>
+                  <div class="font-medium">Unable to open ePub.</div>
+                  <div class="text-sm mt-1">${(err && err.message) || 'File missing or blocked.'}</div>
+                  ${epubUrl ? `<a class="inline-block mt-3 text-blue-600 underline" href="${epubUrl}" target="_blank" rel="noopener">Download</a>` : ''}
+                </div>
+              </div>`;
+            progressText.textContent = '0%';
+            bar.style.width = '0%';
+            moduleEl.querySelector('.pages-val').textContent = '—';
+        }
+    }
+
+    function openBookInModule(moduleEl, url) {
+        if (!url) {
+            moduleEl.querySelector('.reader-body').innerHTML = '<div class="h-full flex items-center justify-center text-gray-500">No file available.</div>';
+            return;
+        }
+        const lower = url.toLowerCase();
+        if (lower.endsWith('.pdf')) return openPdfInModule(moduleEl, url);
+        if (lower.endsWith('.epub')) return openEpubInModule(moduleEl, url);
+        return openPdfInModule(moduleEl, url);
+    }
 
     // Function to fetch and display books from the backend or Google Books
     const fetchBooks = async () => {
@@ -520,8 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const fullUrl = `${url}${queryParams ? `?${queryParams}` : ''}`;
 
         try {
-            const response = await fetch(fullUrl);
-            const books = await response.json();
+            const books = await fetchJsonWithRetry(fullUrl, { timeoutMs: 12000, retries: 1 });
 
             if (books.length === 0) {
                 noBooksMessage.classList.remove('hidden');
@@ -543,7 +683,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('Error fetching books:', error);
-            alert('Failed to load books. Please try again later.'); // Use custom modal
+            noBooksMessage.classList.remove('hidden');
+            noBooksMessage.textContent = 'Failed to load books. Please try again later.';
         } finally {
             loadingBooksMessage.classList.add('hidden');
         }
@@ -856,6 +997,43 @@ document.addEventListener('DOMContentLoaded', () => {
             } finally {
                 hideLoadingOverlay();
             }
+        } else if (e.target.classList.contains('return-internal-btn')) {
+            const borrowedBookId = e.target.dataset.borrowedBookId;
+            const bookId = e.target.dataset.bookId;
+            const user = auth.currentUser;
+
+            if (!user) {
+                alert('Please log in to return this book.');
+                showModal(loginModal);
+                return;
+            }
+
+            showLoadingOverlay();
+            try {
+                const idToken = await user.getIdToken();
+                const resp = await fetch(`${API_BASE_URL}/api/user/borrowed-books/return`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${idToken}`
+                    },
+                    body: JSON.stringify({ borrowedBookId, bookId })
+                });
+                if (resp.ok) {
+                    alert('Book returned successfully!');
+                    fetchBooks();
+                    fetchBorrowingStatus();
+                    await refreshBorrowedPreview();
+                } else {
+                    const err = await resp.json().catch(() => ({}));
+                    alert(`Failed to return book: ${err.message || resp.statusText}`);
+                }
+            } catch (error) {
+                console.error('Return book error:', error);
+                alert('An error occurred while returning the book.');
+            } finally {
+                hideLoadingOverlay();
+            }
         } else if (e.target.classList.contains('listen-btn')) { // Handle Listen Now button
             const bookId = e.target.dataset.bookId;
             const audioUrl = e.target.dataset.audioUrl;
@@ -878,7 +1056,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 alert('Audiobook content is not available for this book.');
             }
-        } else if (e.target.classList.contains('read-btn')) { // Handle Read Now button
+        } else if (e.target.classList.contains('read-btn')) { // legacy modal reader
             const bookId = e.target.dataset.bookId;
             const pdfUrl = e.target.dataset.pdfUrl;
             const title = e.target.dataset.title;
@@ -914,6 +1092,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 textViewerDiv.classList.remove('hidden');
             }
             showModal(ebookReaderModal);
+        } else if (e.target.classList.contains('read-inline-internal-btn')) {
+            const card = e.target.closest('.book-card-unified');
+            const moduleEl = card.querySelector('.reading-module');
+            const fileUrl = e.target.dataset.pdfUrl; // may be pdf or epub
+            moduleEl.classList.add('open');
+            openBookInModule(moduleEl, fileUrl);
+        } else if (e.target.classList.contains('read-inline-google-btn')) {
+            const card = e.target.closest('.book-card-unified');
+            const moduleEl = card.querySelector('.reading-module');
+            const bookId = e.target.dataset.bookId;
+            moduleEl.classList.add('open');
+            // Prefer Google Books embed (cannot control progress); show inside body
+            const body = moduleEl.querySelector('.reader-body');
+            body.innerHTML = `<iframe src="https://books.google.com/books?id=${encodeURIComponent(bookId)}&hl=en&output=embed" style="border:0;width:100%;height:100%" loading="lazy"></iframe>`;
+            const bar = moduleEl.querySelector('.bar');
+            if (bar) bar.style.width = '0%';
+        } else if (e.target.classList.contains('close-reader-btn')) {
+            const moduleEl = e.target.closest('.reading-module');
+            moduleEl.classList.remove('open');
         }
     });
 
@@ -981,6 +1178,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const book = issue.bookDetails;
                         const listItem = document.createElement('div');
                         listItem.className = 'borrowed-book-item';
+                        listItem.dataset.borrowedBookId = issue.issueId; // keep compatibility id
                         const dueDate = new Date(issue.dueDate);
                         const isOverdue = new Date() > dueDate;
                         const dueDateClass = isOverdue ? 'text-red-600 font-bold' : 'text-gray-600';
@@ -994,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <p class="${dueDateClass}">Due: ${dueDate.toLocaleDateString()} ${isOverdue ? '(Overdue)' : ''}</p>
                             </div>
                             <div class="flex flex-col space-y-2">
-                                <button class="return-btn bg-blue-600 hover:bg-blue-700 text-white" data-issue-id="${issue.issueId}" data-book-id="${book.id}">Return</button>
+                                <button class="return-btn bg-blue-600 hover:bg-blue-700 text-white" data-borrowed-book-id="${issue.issueId}" data-book-id="${book.id}">Return</button>
                                 <button class="renew-btn bg-green-600 hover:bg-green-700 text-white ${isOverdue ? 'opacity-50 cursor-not-allowed' : ''}" data-issue-id="${issue.issueId}" ${isOverdue ? 'disabled' : ''}>Renew</button>
                                 ${book.mediaTag === 'Audiobook' ? `
                                     <button class="listen-btn bg-gray-200 hover:bg-gray-300 text-gray-900" data-book-id="${book.id}" data-audio-url="${book.audioUrl || ''}" data-title="${book.title}" data-author="${book.author}">
@@ -1045,6 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
         borrowedBooksList.addEventListener('click', async (e) => {
             if (e.target.classList.contains('return-btn')) {
                 const bookId = e.target.dataset.bookId;
+                const borrowedBookId = e.target.dataset.borrowedBookId || (e.target.closest('.borrowed-book-item') ? e.target.closest('.borrowed-book-item').dataset.borrowedBookId : undefined);
                 const user = auth.currentUser;
 
                 if (!user) {
@@ -1055,21 +1254,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 showLoadingOverlay();
                 try {
                     const idToken = await user.getIdToken();
-                    const response = await fetch(`${API_BASE_URL}/api/return/${bookId}`, {
+                    const response = await fetch(`${API_BASE_URL}/api/user/borrowed-books/return`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Authorization': `Bearer ${idToken}`
-                        }
+                        },
+                        body: JSON.stringify({ borrowedBookId, bookId })
                     });
 
                     if (response.ok) {
                         alert('Book returned successfully!');
-                        // Re-fetch borrowed books to update the modal
-                        viewBorrowedBooksBtn.click(); // Simulate click to refresh modal content
-                        fetchBooks(); // Refresh main book list
-                        // Refresh borrowing status
+                        viewBorrowedBooksBtn.click(); // Refresh modal
+                        fetchBooks();
                         fetchBorrowingStatus();
+                        await refreshBorrowedPreview();
                     } else {
                         const errorData = await response.json();
                         alert(`Failed to return book: ${errorData.message || response.statusText}`);
@@ -1938,5 +2137,140 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial Load
     fetchBooks(); // Load books on page load
     // Recommendations will be fetched by onAuthStateChanged if user is logged in
+
+    /**
+     * Utility function to validate and normalize book data
+     * @param {Object} book - Raw book data from Firestore
+     * @returns {Object} - Normalized book data
+     */
+    function normalizeBookData(book) {
+        if (!book) return null;
+        
+        return {
+            id: book.id || book.bookId,
+            title: book.title || 'Unknown Title',
+            author: book.author || 'Unknown Author',
+            genre: book.genre || 'General',
+            coverImageUrl: book.coverImageUrl || book.coverImage || 'https://placehold.co/80x100/E0E0E0/333333?text=Cover',
+            description: book.description || '',
+            publishedYear: book.publishedYear || null,
+            isbn: book.isbn || '',
+            availableCopies: book.availableCopies || 0,
+            totalCopies: book.totalCopies || 0,
+            rating: book.rating || 0,
+            mediaTag: book.mediaTag || 'Book',
+            audioUrl: book.audioUrl || null,
+            pdfPreviewUrl: book.pdfPreviewUrl || null,
+            readingModule: book.readingModule || null
+        };
+    }
+
+    /**
+     * Utility function to validate and normalize issue data
+     * @param {Object} issue - Raw issue data from Firestore
+     * @returns {Object} - Normalized issue data
+     */
+    function normalizeIssueData(issue) {
+        if (!issue) return null;
+        
+        return {
+            issueId: issue.issueId || issue.id,
+            bookId: issue.bookId,
+            userId: issue.userId,
+            issueDate: issue.issueDate ? new Date(issue.issueDate) : null,
+            dueDate: issue.dueDate ? new Date(issue.dueDate) : null,
+            returnDate: issue.returnDate ? new Date(issue.returnDate) : null,
+            bookDetails: issue.bookDetails ? normalizeBookData(issue.bookDetails) : null
+        };
+    }
+
+    async function refreshBorrowedPreview() {
+        const preview = document.getElementById('dropdown-borrowed-preview');
+        if (!preview) return;
+        const user = auth.currentUser;
+        if (!user) {
+            preview.classList.add('hidden');
+            preview.innerHTML = '';
+            return;
+        }
+        try {
+            const idToken = await user.getIdToken();
+            const res = await fetch(`${API_BASE_URL}/api/user/borrowed-books`, {
+                headers: { 'Authorization': `Bearer ${idToken}` }
+            });
+            if (!res.ok) {
+                preview.classList.add('hidden');
+                return;
+            }
+            const items = await res.json();
+            const active = (items || []).filter(i => !i.returnDate);
+            if (active.length === 0) {
+                preview.innerHTML = '<div class="text-gray-500">No books borrowed yet</div>';
+                preview.classList.remove('hidden');
+                return;
+            }
+            preview.innerHTML = active.slice(0, 5).map(i => {
+                const b = i.bookDetails || {};
+                const cover = b.coverImageUrl || 'https://placehold.co/32x40/E0E0E0/333333?text= '; 
+                const due = i.dueDate ? new Date(i.dueDate).toLocaleDateString() : '';
+                return `<div class="flex items-center space-x-2">
+                    <img src="${cover}" class="w-8 h-10 rounded" alt="">
+                    <div class="flex-1 min-w-0">
+                        <div class="truncate text-gray-800">${b.title || 'Untitled'}</div>
+                        <div class="text-xs text-gray-500">Due: ${due}</div>
+                    </div>
+                    <button class="return-btn bg-blue-600 text-white px-2 py-1 rounded text-xs" data-borrowed-book-id="${i.issueId}" data-book-id="${b.id}">Return</button>
+                </div>`;
+            }).join('');
+            preview.classList.remove('hidden');
+        } catch (err) {
+            console.error('Failed to refresh borrowed preview:', err);
+        }
+    }
+
+    // Keep dropdown preview in sync
+    userMenuBtn && userMenuBtn.addEventListener('click', () => {
+        refreshBorrowedPreview();
+    });
+
+    // Also refresh on auth change
+    onAuthStateChanged(auth, () => {
+        refreshBorrowedPreview();
+    });
+
+    // --- Google Books embed helper ---
+    async function openGoogleBookViewer(volumeId) {
+        const container = document.getElementById('google-book-viewer');
+        if (!container) return;
+        container.innerHTML = '<div class="p-4 text-gray-600">Loading book…</div>';
+        try {
+            const resp = await fetch(`${API_BASE_URL}/api/google-books/${encodeURIComponent(volumeId)}`);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const book = await resp.json();
+            const embeddable = !!(book.accessInfo && book.accessInfo.embeddable);
+            const viewability = book.accessInfo?.viewability;
+            const canEmbed = embeddable && viewability && viewability !== 'NONE';
+
+            if (canEmbed) {
+                const src = `https://books.google.com/books?id=${encodeURIComponent(book.id)}&hl=en&output=embed`;
+                container.innerHTML = `
+                    <iframe src="${src}" style="border:0;width:100%;height:100%;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                `;
+            } else {
+                const link = book.accessInfo?.webReaderLink || `https://books.google.com/books?id=${encodeURIComponent(book.id)}`;
+                container.innerHTML = `
+                    <div class="p-6 text-center">
+                        <p class="mb-3 text-gray-600">This title can't be embedded here.</p>
+                        <a href="${link}" target="_blank" rel="noopener" class="inline-block bg-blue-600 text-white px-4 py-2 rounded">Read on Google Books</a>
+                    </div>
+                `;
+            }
+            showModal(document.getElementById('google-viewer-modal'));
+        } catch (err) {
+            console.error('Google book viewer error:', err);
+            container.innerHTML = '<div class="p-6 text-red-600">Failed to load Google Book.</div>';
+            showModal(document.getElementById('google-viewer-modal'));
+        }
+    }
 });
     

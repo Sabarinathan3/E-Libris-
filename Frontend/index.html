@@ -54,6 +54,9 @@
                         <div id="borrowing-status-indicator" class="text-green-600 font-semibold">0/2 books borrowed</div>
                     </div>
                     <a href="#" id="view-borrowed-books-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">My Borrowed Books</a>
+                    <div id="dropdown-borrowed-preview" class="px-4 py-2 text-sm text-gray-600 space-y-2 max-h-48 overflow-y-auto hidden">
+                        <!-- Filled at runtime with a compact list of active borrows -->
+                    </div>
                     <a href="#" id="reading-progress-btn" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">Reading Progress</a>
                     <hr class="my-1">
                     <button id="nav-logout-btn" class="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100">Logout</button>
@@ -444,6 +447,17 @@
             </div>
 
             <button class="modal-close-btn absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+        </div>
+    </div>
+
+    <!-- Google Book Viewer Modal -->
+    <div id="google-viewer-modal" class="modal hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-4 rounded-lg shadow-xl w-full max-w-5xl h-[80vh]">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-semibold">Google Books Viewer</h2>
+                <button class="modal-close-btn text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+            </div>
+            <div id="google-book-viewer" class="w-full h-full rounded-lg overflow-hidden bg-gray-100"></div>
         </div>
     </div>
 
@@ -910,6 +924,10 @@
     </div>
 
     <!-- Create Admin User Modal - Removed as per requirements -->
+
+    <!-- PDF & ePub readers -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3/dist/epub.min.js"></script>
 
     <!-- Your custom scripts, which use import/export, must be loaded as modules -->
     <script type="module" src="firebase-config.js"></script>
